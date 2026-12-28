@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Gravi-Hop</title>
+<style>
+:root{--ink:#f5f2ff;--cyan:#7cf7ff;--pink:#ff5c8a;--gold:#ffd86b;--f:ui-rounded,'Trebuchet MS','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0820;color:var(--ink);font-family:var(--f);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font-family:var(--f);color:var(--ink);cursor:pointer;touch-action:manipulation}
+#top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}
+.grp{display:flex;gap:8px;pointer-events:auto}
+.ib{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(22,15,56,.8);display:flex;align-items:center;justify-content:center;padding:0}
+.ib svg{width:22px;height:22px;fill:currentColor}
+#mid{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+#lvl{font-size:18px;font-weight:800;text-shadow:0 2px 6px #000}
+#bar{width:min(240px,36vw);height:10px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold));transition:width .25s}
+#info{display:flex;gap:14px;font-size:15px;font-weight:700;text-shadow:0 2px 6px #000}
+#hearts{color:var(--pink);letter-spacing:2px}
+#tip{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;font-size:clamp(16px,3.6vmin,24px);font-weight:800;pointer-events:none;text-shadow:0 2px 8px #000,0 0 18px rgba(124,247,255,.6)}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:10px;background:rgba(9,6,28,.74)}
+.ov.on{display:flex}
+.card{width:min(440px,100%);max-height:100%;overflow:auto;padding:clamp(14px,3.5vmin,26px);border-radius:24px;text-align:center;background:linear-gradient(160deg,#261a63,#170f40);border:1px solid rgba(255,255,255,.2);box-shadow:0 20px 70px rgba(0,0,0,.6)}
+h2{margin:0;font-size:clamp(24px,6vmin,38px);font-weight:800}
+.card p{margin:8px 0 0;font-size:16px;line-height:1.35}
+.big{font-size:clamp(34px,9vmin,54px);letter-spacing:6px;color:var(--gold);line-height:1.2}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:46px;padding:8px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);font-size:17px;font-weight:800}
+.btn.main{border:0;color:#140b36;background:linear-gradient(90deg,var(--cyan),#b4ffcf);min-width:180px;font-size:20px}
+.btn:disabled{opacity:.4;cursor:default}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:12px}
+.lv{aspect-ratio:1.15;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(124,247,255,.14);font-size:16px;font-weight:800;padding:0;line-height:1.1}
+.lv small{display:block;font-size:11px;color:var(--gold);height:13px}
+.lv:disabled{opacity:.35;cursor:default}
+.lv.cur{outline:3px solid var(--cyan)}
+#skins{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.sk{width:54px;height:54px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);font-size:11px;font-weight:700;padding:2px}
+.sk i{display:block;width:20px;height:20px;border-radius:50%;margin:2px auto 3px}
+.sk.sel{border-color:var(--gold)}
+.sk:disabled{opacity:.45;cursor:default}
+@media (max-height:600px) and (min-width:600px){
+  #oMap .card{width:min(700px,100%);padding:10px 16px}
+  #grid{grid-template-columns:repeat(10,1fr);margin-top:6px}
+  .lv{aspect-ratio:auto;height:44px}
+  #skins{margin-top:8px}
+  #oMap .row{margin-top:8px}
+}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Gravi-Hop game"></canvas>
+
+<div id="top">
+  <div class="grp">
+    <button class="ib" id="bMap" aria-label="Levels"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+    <button class="ib" id="bPause" aria-label="Pause (P)"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  </div>
+  <div id="mid">
+    <div id="lvl">Level 1</div>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="info"><span id="hearts"></span><span id="crys"></span></div>
+  </div>
+  <div class="grp">
+    <button class="ib" id="bSnd" aria-label="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9z"/><path id="wave" d="M16 8.5v7a4.5 4.5 0 0 0 0-7z"/></svg></button>
+    <button class="ib" id="bRe" aria-label="Retry (R)"><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6l6 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+  </div>
+</div>
+<div id="tip" role="status"></div>
+
+<div class="ov" id="oWin"><div class="card">
+  <h2 id="wTitle">Level clear!</h2>
+  <div class="big" id="wStars"></div>
+  <p id="wMsg"></p>
+  <div class="row"><button class="btn main" id="wNext">Next level ▶</button></div>
+  <div class="row"><button class="btn" id="wRe">Replay</button><button class="btn" id="wMap">Levels</button></div>
+</div></div>
+
+<div class="ov" id="oFail"><div class="card">
+  <h2 id="fTitle">Out of hearts</h2>
+  <p id="fMsg"></p>
+  <div class="row"><button class="btn main" id="fRe">Try again ↻</button></div>
+  <div class="row"><button class="btn" id="fMap">Levels</button></div>
+</div></div>
+
+<div class="ov" id="oPause"><div class="card">
+  <h2>Paused</h2>
+  <p>Click, tap or <b>Space</b> to hop. <b>P</b> pause · <b>R</b> retry · <b>M</b> sound</p>
+  <div class="row"><button class="btn main" id="pGo">Resume ▶</button></div>
+</div></div>
+
+<div class="ov" id="oMap"><div class="card">
+  <h2>Star map</h2>
+  <p id="mInfo"></p>
+  <div id="grid"></div>
+  <div id="skins"></div>
+  <div class="row"><button class="btn" id="mEnd">Endless ∞</button><button class="btn main" id="mBack">Back</button></div>
+</div></div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d');
+const TAU=Math.PI*2,STEP=1/120,WALL=290,LEVELS=30;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const dist=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
+function mulberry(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ================= save ================= */
+const KEY='gravihop2';
+let save={unlocked:1,stars:{},skin:0,best:0,muted:false};
+function readLocal(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)Object.assign(save,d)}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+
+/* ================= audio ================= */
+let AC=null,master=null,nextNote=0,noteI=0;
+function audio(){
+  try{
+    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();master=AC.createGain();master.connect(AC.destination);nextNote=AC.currentTime+.1;applyMute()}
+    if(AC.state==='suspended'&&!document.hidden)AC.resume();
+  }catch(e){}
+}
+function applyMute(){
+  if(master)master.gain.value=(save.muted)?0:1;
+  $('wave').style.display=(save.muted)?'none':'';
+}
+function tone(f,d,type,v,slide,at){
+  if(!AC)return;
+  try{
+    const t=at||AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.07,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.02);
+  }catch(e){}
+}
+const MEL=[0,7,12,16,14,7,9,12,5,12,17,21,19,12,14,16];
+function music(){
+  if(!AC||AC.state!=='running')return;
+  if(nextNote<AC.currentTime)nextNote=AC.currentTime+.05;
+  while(nextNote<AC.currentTime+.2){
+    tone(220*Math.pow(2,MEL[noteI%16]/12),.34,'sine',.022,0,nextNote);
+    if(noteI%4===0)tone(110*Math.pow(2,MEL[noteI%16]/12),1.1,'triangle',.03,0,nextNote);
+    noteI++;nextNote+=.3;
+  }
+}
+
+/* ================= level generation ================= */
+/* World axes: u = forward, v = sideways. Drawn left-to-right on landscape, bottom-to-top on portrait. */
+const ORB=16,SPEED=440,BALL=8;
+const capPad=n=>clamp(34-n*.7,18,34);
+
+/* Count release angles on planet A that reach planet B: guarantees every hop can be made. */
+function openAngles(A,B,hz,pad){
+  let worst=99;
+  for(const dir of [1,-1]){
+    let ok=0;
+    for(let i=0;i<72;i++){
+      const a=i/72*TAU,R=A.r+ORB;
+      let u=A.u+Math.cos(a)*R,v=A.v+Math.sin(a)*R,du=-Math.sin(a)*dir*9,dv=Math.cos(a)*dir*9;
+      for(let s=0;s<60;s++){
+        u+=du;v+=dv;if(Math.abs(v)>WALL-BALL){dv=-dv;v=clamp(v,-WALL+BALL,WALL-BALL)}
+        if(dist(u,v,B.u,B.v)<B.r+pad){ok++;break}
+        if(hz.some(h=>dist(u,v,h.u,h.v)<h.r+BALL+2))break;
+      }
+    }
+    worst=Math.min(worst,ok);
+  }
+  return worst;
+}
+
+function makeWorld(){return{planets:[],hazards:[],crystals:[],n:0,rand:null}}
+function planet(u,v,r,hue){return{u,v,u0:u,v0:v,r,hue,visited:false,amp:0,w:0,ph:0,fuse:0,burn:false,goal:false,pulse:0,idx:0}}
+
+/* Adds one planet after the last one. `d` is the difficulty, 1..30+. */
+function addPlanet(W,d,isGoal){
+  const R=W.rand,P=W.planets[W.planets.length-1];
+  const range=(a,b)=>a+R()*(b-a);
+  let N=null;
+  for(let t=0;t<30&&!N;t++){
+    const u=P.u0+range(170,215+Math.min(d,20)*3),v=clamp(P.v0+range(-190,190),-200,200);
+    const r=isGoal?48:clamp(range(32,46)-d*.3,24,46);
+    N=planet(u,v,r,Math.floor(R()*360));
+  }
+  N.idx=W.planets.length;N.goal=!!isGoal;
+  if(!isGoal&&d>=8&&R()<Math.min(.2+(d-8)*.025,.5)){N.amp=range(40,80);N.w=range(.7,1.2);N.ph=R()*TAU}
+  if(!isGoal&&d>=5&&(d===5?N.idx%2===0:R()<Math.min(.25+(d-5)*.025,.6)))N.burn=true;
+
+  const du=N.u-P.u0,dv=N.v-P.v0,len=Math.hypot(du,dv),nu=-dv/len,nv=du/len;
+  const added=[];
+  if(d>=3&&N.idx>1&&(d===3?N.idx%2===0:R()<Math.min(.3+d*.022,.8))){
+    for(let t=0;t<8;t++){
+      const side=R()<.5?-1:1,off=range(48,100),m=range(.4,.6),hr=range(14,20);
+      const h={u:P.u0+du*m+nu*off*side,v:P.v0+dv*m+nv*off*side,r:hr,amp:0,w:0,ph:0};
+      h.u0=h.u;h.v0=h.v;
+      if(Math.abs(h.v)>WALL-hr)continue;
+      if([P,N].some(q=>dist(q.u0,q.v0,h.u,h.v)<q.r+ORB+hr+22))continue;
+      if(openAngles(P,N,[...W.hazards,h],capPad(d))<6)continue;
+      if(d>=11&&R()<.45){h.amp=range(25,55);h.w=range(1,1.8);h.ph=R()*TAU}
+      added.push(h);break;
+    }
+  }
+  W.hazards.push(...added);W.planets.push(N);
+  if(N.idx>0&&!isGoal){
+    const m=range(.35,.65),o=range(-24,24),c={u:P.u0+du*m+nu*o,v:clamp(P.v0+dv*m+nv*o,-260,260),got:false};
+    if(!W.hazards.some(h=>dist(h.u,h.v,c.u,c.v)<h.r+22))W.crystals.push(c);
+  }
+}
+
+function buildLevel(n){
+  const W=makeWorld();
+  if(n===0){W.rand=mulberry((Math.random()*1e9)|0)}else W.rand=mulberry(7919*n+31);
+  const first=planet(0,0,44,190);first.visited=true;W.planets.push(first);
+  if(n===1){
+    /* hand-made onboarding: three big, friendly hops */
+    [[190,-60,48,130],[390,50,48,45],[600,0,50,280]].forEach((p,i)=>{const q=planet(p[0],p[1],p[2],p[3]);q.idx=i+1;q.goal=i===2;W.planets.push(q)});
+    W.crystals.push({u:110,v:-30,got:false},{u:290,v:-5,got:false},{u:495,v:25,got:false});
+  }else if(n===0){for(let i=0;i<8;i++)addPlanet(W,1+i*.3,false)}
+  else{
+    const count=Math.min(4+Math.floor(n/3),11);
+    for(let i=1;i<=count;i++)addPlanet(W,n,i===count);
+  }
+  W.n=n;
+  return W;
+}
+
+/* ================= game state ================= */
+let W=null,level=1,state='play',ball,parts=[],time=0,hearts=3,deaths=0,got=0,score=0,flight=0,combo=0,lastLand=-9,shake=0,camU=0,hops=0,deadT=0,winT=0,overAt=0,tipT=0;
+const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const SKINS=[['Comet','#7cf7ff',0],['Sunny','#ffd86b',8],['Berry','#ff7fae',20],['Lime','#9dff7a',40],['Nova','#c79bff',65]];
+const totalStars=()=>Object.values(save.stars).reduce((a,b)=>a+b,0);
+const skinColor=()=>SKINS[save.skin][1];
+
+function overlay(id){document.querySelectorAll('.ov').forEach(o=>o.classList.toggle('on',o.id===id))}
+function tip(t,sec){$('tip').textContent=t;tipT=sec||1e9}
+
+function orbit(p,ang,dir){
+  ball.p=p;ball.last=p;ball.ang=ang;ball.dir=dir;ball.rad=ball.rad||p.r+ORB;
+  ball.u=p.u+Math.cos(ang)*ball.rad;ball.v=p.v+Math.sin(ang)*ball.rad;
+  p.fuse=p.burn?Math.max(2.6,5-level*.07):0;
+}
+function start(n){
+  level=n;W=buildLevel(n);parts=[];hearts=3;deaths=0;got=0;score=0;combo=0;hops=0;lastLand=-9;shake=0;camU=0;
+  ball={u:0,v:0,du:0,dv:0,p:null,last:null,ang:0,dir:1,rad:0,trail:[],dead:false};
+  orbit(W.planets[0],Math.PI,1);
+  state='play';overlay('');
+  const T={1:'TAP, CLICK or SPACE to hop to the glowing planet',3:'New: dodge the red spikes',5:'New: lava planets burn — hop before the ring runs out',8:'New: moving planets',11:'New: moving spikes',0:'Endless: how far can you hop?'};
+  tip(T[n]||(n===2?'Reach the planet with the flag':''),n===1?1e9:5);
+  hud();
+}
+function hud(){
+  const total=W.planets.length-1;
+  $('lvl').textContent=level?'Level '+level:'Endless · '+score;
+  $('bar').style.visibility=level?'visible':'hidden';
+  $('fill').style.width=(level?ball.last.idx/total*100:0)+'%';
+  $('hearts').textContent='♥'.repeat(Math.max(0,hearts));
+  $('crys').textContent=level?'◆ '+got+'/'+W.crystals.length:'Best '+Math.max(save.best,score);
+}
+function burst(u,v,n,c,sp){for(let i=0;i<n;i++){const a=Math.random()*TAU,s=(.3+Math.random()*.7)*sp;parts.push({u,v,du:Math.cos(a)*s,dv:Math.sin(a)*s,life:.3+Math.random()*.5,c,s:1.5+Math.random()*2.5})}}
+
+function hop(){
+  if(state!=='play'||!ball.p||ball.dead)return;
+  const a=ball.ang,d=ball.dir;
+  ball.du=-Math.sin(a)*d*SPEED;ball.dv=Math.cos(a)*d*SPEED;ball.p=null;flight=0;
+  burst(ball.u,ball.v,7,skinColor(),90);tone(300,.13,'square',.035,320);
+}
+function land(p){
+  const a=Math.atan2(ball.v-p.v,ball.u-p.u);
+  const dir=(ball.du*-Math.sin(a)+ball.dv*Math.cos(a))>=0?1:-1;
+  ball.rad=dist(ball.u,ball.v,p.u,p.v);
+  p.visited=true;p.pulse=1;hops++;
+  combo=time-lastLand<1.6?Math.min(combo+1,6):0;lastLand=time;
+  orbit(p,a,dir);
+  burst(p.u,p.v,18,'hsl('+p.hue+',90%,70%)',160);tone(420+combo*70,.18,'triangle',.08,260);
+  if(level===0){
+    score=Math.max(score,p.idx);
+    while(W.planets.length<p.idx+8)addPlanet(W,1+W.planets.length*.45,false);
+    if(p.idx%10===0){hearts=Math.min(3,hearts+1);tip('Extra heart!',2);}
+  }else if(level===1){
+    tip(p.goal?'':hops===1?'Great! Tap again when the dotted line points at the next planet':'One more — reach the flag!');
+  }
+  if(p.goal){state='win';winT=.8;tip('',.1);[523,659,784,1047].forEach((f,i)=>AC&&tone(f,.3,'triangle',.07,0,AC.currentTime+i*.11));burst(p.u,p.v,70,'#ffd86b',300)}
+  hud();
+}
+function lose(why){
+  if(ball.dead||state!=='play')return;
+  ball.dead=true;deaths++;combo=0;deadT=.75;shake=reduce?0:12;
+  if(level!==1)hearts--;            /* level 1 is practice: hearts are never lost */
+  burst(ball.u,ball.v,40,'#ff5c8a',230);tone(220,.45,'sawtooth',.07,-170);
+  tip(why,2);hud();
+}
+function afterDeath(){
+  if(hearts>0){
+    const p=ball.last;
+    ball.dead=false;ball.trail=[];ball.rad=p.r+ORB;
+    orbit(p,Math.PI,1);
+    if(level===1)tip('Tap when the dotted line points at the next planet');
+    return;
+  }
+  state='fail';overAt=performance.now();
+  if(level===0){
+    const rec=score>save.best;if(rec){save.best=score;persist();}
+    $('fTitle').textContent=rec?'New record!':'Run over';
+    $('fMsg').textContent='You hopped to planet '+score+'. Best: '+save.best;
+  }else{
+    $('fTitle').textContent='So close!';
+    $('fMsg').textContent='You made '+ball.last.idx+' of '+(W.planets.length-1)+' hops on level '+level+'.';
+  }
+  overlay('oFail');
+}
+function finish(){
+  state='done';overAt=performance.now();
+  const all=got===W.crystals.length,clean=deaths===0,stars=1+(all?1:0)+(clean?1:0);
+  const before=totalStars();
+  save.stars[level]=Math.max(save.stars[level]||0,stars);
+  save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,level+1));persist();
+  const skin=SKINS.find(s=>s[2]>before&&s[2]<=totalStars());
+  $('wTitle').textContent=level===LEVELS?'You made it home!':'Level '+level+' clear!';
+  $('wStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('wMsg').textContent=skin?'New colour unlocked: '+skin[0]+' (pick it in Levels)':stars===3?'Perfect flight!':!all?'Collect every ◆ for another star':'Finish without a crash for 3 stars';
+  $('wNext').textContent=level===LEVELS?'Play Endless ∞':'Next level ▶';
+    overlay('oWin');
+}
+
+/* ================= update (fixed step, same on every screen refresh rate) ================= */
+function step(dt){
+  time+=dt;
+  if(tipT<1e8){tipT-=dt;if(tipT<=0){$('tip').textContent='';tipT=1e9}}
+  for(const q of parts){q.u+=q.du*dt;q.v+=q.dv*dt;q.du*=.975;q.dv*=.975;q.life-=dt}
+  parts=parts.filter(q=>q.life>0);
+  if(shake>0)shake=Math.max(0,shake-dt*30);
+  for(const p of W.planets){
+    if(p.pulse>0)p.pulse=Math.max(0,p.pulse-dt*3);
+    if(p.amp)p.v=clamp(p.v0+Math.sin(time*p.w+p.ph)*p.amp,-240,240);
+  }
+  for(const h of W.hazards)if(h.amp)h.v=h.v0+Math.sin(time*h.w+h.ph)*h.amp;
+
+  if(ball.dead){if(state==='play'){deadT-=dt;if(deadT<=0)afterDeath()}}
+  else if(ball.p){
+    const p=ball.p,tr=p.r+ORB;
+    ball.rad+=(tr-ball.rad)*Math.min(1,dt*9);
+    const spd=level===1?130:clamp(145+level*4,145,230)+(level===0?Math.min(score*2,80):0);
+    ball.ang+=ball.dir*spd/tr*dt;
+    ball.u=p.u+Math.cos(ball.ang)*ball.rad;ball.v=p.v+Math.sin(ball.ang)*ball.rad;
+    if(p.burn&&state==='play'){p.fuse-=dt;if(p.fuse<=0){burst(p.u,p.v,40,'#ff9d4d',240);lose('The planet erupted!')}}
+  }else if(state==='play'){
+    flight+=dt;
+    ball.u+=ball.du*dt;ball.v+=ball.dv*dt;
+    if(Math.abs(ball.v)>WALL-BALL){ball.v=clamp(ball.v,-WALL+BALL,WALL-BALL);ball.dv=-ball.dv;tone(520,.08,'sine',.05,-200)}
+    for(const p of W.planets){
+      if(!p.visited&&dist(ball.u,ball.v,p.u,p.v)<p.r+capPad(level||8)){land(p);break}
+    }
+    if(!ball.p){
+      if(W.hazards.some(h=>dist(ball.u,ball.v,h.u,h.v)<h.r+BALL-2))lose('Ouch! Spikes');
+      else if(flight>1.8||ball.u<ball.last.u-260)lose('Lost in space!');
+    }
+  }
+  if(!ball.dead){
+    for(const c of W.crystals)if(!c.got&&dist(ball.u,ball.v,c.u,c.v)<BALL+17){c.got=true;got++;burst(c.u,c.v,12,'#ffd86b',130);tone(880,.14,'sine',.07,500);hud()}
+    ball.trail.push({u:ball.u,v:ball.v});if(ball.trail.length>36)ball.trail.shift();
+  }
+  if(state==='win'){winT-=dt;if(winT<=0)finish()}
+  const target=ball.p||ball.dead?ball.last.u:ball.last.u*.5+ball.u*.5;
+  camU+=(target-camU)*Math.min(1,dt*4);
+}
+
+/* ================= draw ================= */
+let VW=0,VH=0,DPR=1,Z=1,land_=true,ox=0,oy=0;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);VW=innerWidth;VH=innerHeight;
+  cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
+  land_=VW>=VH;
+  Z=Math.min((land_?VH:VW)/(land_?640:610),(land_?VW:VH)/820);
+}
+addEventListener('resize',resize);
+const sx=(u,v)=>land_?ox+(u-camU)*Z:ox+v*Z;
+const sy=(u,v)=>land_?oy+v*Z:oy-(u-camU)*Z;
+function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,TAU)}
+const BG=[];for(let i=0;i<90;i++)BG.push([Math.random(),Math.random(),.6+Math.random()*1.7,.05+Math.random()*.25]);
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const hue=(230+Math.floor((level-1)/5)*38)%360;
+  const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'hsl('+hue+',62%,16%)');g.addColorStop(1,'hsl('+(hue+30)+',60%,6%)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  const mod=(a,b)=>((a%b)+b)%b;
+  for(const s of BG){
+    const x=land_?mod(s[0]*VW-camU*s[3]*Z,VW):s[0]*VW,y=land_?s[1]*VH:mod(s[1]*VH+camU*s[3]*Z,VH);
+    ctx.globalAlpha=.3+s[3]*2;ctx.fillStyle='#fff';ctx.fillRect(x,y,s[2],s[2]);
+  }
+  ctx.globalAlpha=1;
+  const k=shake?(Math.random()-.5)*shake:0;
+  ox=(land_?VW*.25:VW/2)+k;oy=(land_?VH/2+14:VH*.72)+k;
+  /* bouncy walls */
+  ctx.strokeStyle='rgba(124,247,255,.45)';ctx.lineWidth=3;ctx.setLineDash([14,12]);
+  for(const w of [-WALL,WALL]){
+    ctx.beginPath();
+    if(land_){ctx.moveTo(0,oy+w*Z);ctx.lineTo(VW,oy+w*Z)}else{ctx.moveTo(ox+w*Z,0);ctx.lineTo(ox+w*Z,VH)}
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  const next=ball.last.idx+1;
+  for(const p of W.planets){
+    const x=sx(p.u,p.v),y=sy(p.u,p.v),r=p.r*Z*(1+p.pulse*.15);
+    if(x<-120||x>VW+120||y<-120||y>VH+120)continue;
+    const cur=ball.p===p,spent=p.visited&&!cur;
+    const h=p.burn?18:p.hue;
+    const gr=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);
+    gr.addColorStop(0,'hsl('+h+','+(spent?14:92)+'%,'+(spent?34:72)+'%)');
+    gr.addColorStop(1,'hsl('+h+','+(spent?18:82)+'%,'+(spent?16:36)+'%)');
+    ctx.fillStyle=gr;circle(x,y,r);ctx.fill();
+    ctx.fillStyle=p.burn&&!spent?'rgba(255,225,90,.75)':'rgba(0,0,0,.17)';
+    circle(x+r*.3,y+r*.25,r*.2);ctx.fill();circle(x-r*.15,y+r*.45,r*.12);ctx.fill();circle(x+r*.2,y-r*.4,r*.13);ctx.fill();
+    if(p.amp&&!spent){ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=2;ctx.setLineDash([3,6]);ctx.beginPath();ctx.moveTo(sx(p.u,p.v0-p.amp),sy(p.u,p.v0-p.amp));ctx.lineTo(sx(p.u,p.v0+p.amp),sy(p.u,p.v0+p.amp));ctx.stroke();ctx.setLineDash([])}
+    if(!p.visited&&(p.idx===next||p.goal)){
+      ctx.strokeStyle='hsla('+h+',95%,78%,.75)';ctx.lineWidth=2.5;ctx.setLineDash([5,8]);
+      circle(x,y,(p.r+capPad(level||8))*Z*(1+Math.sin(time*4)*.04));ctx.stroke();ctx.setLineDash([]);
+    }
+    if(p.goal){
+      ctx.fillStyle='#fff';ctx.fillRect(x-2,y-r-34*Z,4,36*Z);
+      ctx.fillStyle='#ffd86b';ctx.beginPath();ctx.moveTo(x+2,y-r-34*Z);ctx.lineTo(x+30*Z,y-r-25*Z);ctx.lineTo(x+2,y-r-15*Z);ctx.fill();
+    }
+    if(cur&&p.burn&&state==='play'){
+      const f=clamp(p.fuse/Math.max(2.6,5-level*.07),0,1);
+      ctx.strokeStyle=f<.35&&Math.sin(time*22)>0?'#ff3b6b':'#ffb347';ctx.lineWidth=5;ctx.lineCap='round';
+      ctx.beginPath();ctx.arc(x,y,(p.r+7)*Z,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();
+    }
+  }
+  for(const h of W.hazards){
+    const x=sx(h.u,h.v),y=sy(h.u,h.v),r=h.r*Z;
+    if(x<-60||x>VW+60||y<-60||y>VH+60)continue;
+    ctx.save();ctx.translate(x,y);ctx.rotate(time);ctx.shadowColor='#ff3b6b';ctx.shadowBlur=16;ctx.fillStyle='#ff3b6b';
+    ctx.beginPath();for(let i=0;i<16;i++){const rr=i%2?r*.68:r+4,a=i*TAU/16;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.fill();
+    ctx.shadowBlur=0;ctx.fillStyle='#3a0618';circle(0,0,r*.36);ctx.fill();ctx.restore();
+  }
+  for(const c of W.crystals){
+    if(c.got)continue;
+    const x=sx(c.u,c.v),y=sy(c.u,c.v),r=(11+Math.sin(time*4+c.u)*1.5)*Z;
+    ctx.save();ctx.shadowColor='#ffd86b';ctx.shadowBlur=14;ctx.fillStyle='#ffd86b';
+    ctx.beginPath();ctx.moveTo(x,y-r*1.3);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r*1.3);ctx.lineTo(x-r,y);ctx.fill();ctx.restore();
+  }
+  if(!ball.dead){
+    const col=skinColor(),x=sx(ball.u,ball.v),y=sy(ball.u,ball.v);
+    /* aim guide: long in early levels, short later */
+    if(ball.p&&state==='play'){
+      const du=-Math.sin(ball.ang)*ball.dir,dv=Math.cos(ball.ang)*ball.dir,len=level===1?260:level>0&&level<5?170:90;
+      ctx.fillStyle=col;
+      for(let i=1;i*18<len;i++){const d=i*18;ctx.globalAlpha=.8*(1-d/len*.8);circle(sx(ball.u+du*d,ball.v+dv*d),sy(ball.u+du*d,ball.v+dv*d),3*Z+.5);ctx.fill()}
+      ctx.globalAlpha=1;
+    }
+    for(let i=0;i<ball.trail.length;i++){const t=ball.trail[i],f=i/ball.trail.length;ctx.globalAlpha=f*.4;ctx.fillStyle=col;circle(sx(t.u,t.v),sy(t.u,t.v),BALL*Z*f);ctx.fill()}
+    ctx.globalAlpha=1;
+    /* Pip, the little comet */
+    ctx.save();ctx.shadowColor=col;ctx.shadowBlur=18;ctx.fillStyle=col;circle(x,y,(BALL+3)*Z);ctx.fill();ctx.restore();
+    ctx.fillStyle='#160d38';circle(x-3.6*Z,y-1.5*Z,2.2*Z);ctx.fill();circle(x+3.6*Z,y-1.5*Z,2.2*Z);ctx.fill();
+    ctx.strokeStyle='#160d38';ctx.lineWidth=1.6*Z;ctx.beginPath();ctx.arc(x,y+1.5*Z,3.5*Z,.2,Math.PI-.2);ctx.stroke();
+    /* tap gesture for brand-new players */
+    if(level===1&&hops===0&&ball.p&&!ball.dead){
+      const n=W.planets[1],a=Math.atan2(n.v-ball.v,n.u-ball.u);
+      const ready=Math.cos(a-Math.atan2(Math.cos(ball.ang)*ball.dir,-Math.sin(ball.ang)*ball.dir))>.93;
+      const hx=sx(0,0),hy=sy(0,0)+(land_?120*Z:100*Z),sc=ready?1.25:1;
+      ctx.strokeStyle=ready?'#b4ffcf':'rgba(255,255,255,.55)';ctx.lineWidth=4;
+      circle(hx,hy,22*Z*sc);ctx.stroke();circle(hx,hy,11*Z*sc);ctx.fillStyle=ctx.strokeStyle;ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='800 '+Math.max(14,22*Z)+'px sans-serif';ctx.textAlign='center';ctx.fillText(ready?'NOW!':'TAP',hx,hy+44*Z+8);
+    }
+  }
+  for(const q of parts){ctx.globalAlpha=clamp(q.life*2,0,1);ctx.fillStyle=q.c;circle(sx(q.u,q.v),sy(q.u,q.v),q.s*Z);ctx.fill()}
+  ctx.globalAlpha=1;
+}
+
+/* ================= menus + input ================= */
+function showMap(){
+  if(state==='map')return;
+  const back=state;state='map';showMap.back=back;
+  $('mInfo').textContent='Guide Pip home across '+LEVELS+' levels · ★ '+totalStars()+'/'+LEVELS*3;
+  const G=$('grid');G.textContent='';
+  for(let i=1;i<=LEVELS;i++){
+    const b=document.createElement('button');b.className='lv'+(i===level?' cur':'');b.disabled=i>save.unlocked;
+    b.textContent=i;const s=document.createElement('small');s.textContent='★'.repeat(save.stars[i]||0);b.appendChild(s);
+    b.onclick=()=>start(i);G.appendChild(b);
+  }
+  const K=$('skins');K.textContent='';
+  SKINS.forEach((s,i)=>{
+    const b=document.createElement('button'),open=totalStars()>=s[2];
+    b.className='sk'+(save.skin===i?' sel':'');b.disabled=!open;
+    const dot=document.createElement('i');dot.style.background=s[1];b.appendChild(dot);
+    b.appendChild(document.createTextNode(open?s[0]:'★ '+s[2]));
+    b.onclick=()=>{save.skin=i;persist();K.querySelectorAll('.sk').forEach((x,j)=>x.classList.toggle('sel',j===i))};
+    K.appendChild(b);
+  });
+  $('mEnd').disabled=save.unlocked<4;
+  $('mEnd').textContent=save.unlocked<4?'Endless ∞ (level 4)':'Endless ∞';
+  overlay('oMap');
+}
+function closeMap(){
+  const b=showMap.back;
+  if(b==='done'){state=b;overlay('oWin')}else if(b==='fail'){state=b;overlay('oFail')}
+  else{state=b==='win'?'win':'play';overlay('');}
+}
+function pause(){if(state!=='play')return;state='pause';overlay('oPause')}
+function resume(){if(state!=='pause')return;state='play';overlay('');}
+function next(){start(level===LEVELS?0:level+1)}
+
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==="mouse")window.focus();audio();if(e.button===0||e.pointerType!=='mouse')hop()});
+addEventListener('keydown',e=>{
+  const c=e.code;
+  if(['Space','ArrowUp','ArrowDown','Enter','KeyW'].includes(c))e.preventDefault();
+  if(e.repeat)return;
+  audio();
+  if(c==='Space'||c==='ArrowUp'||c==='KeyW'||c==='Enter'){
+    const settled=performance.now()-overAt>500;
+    if(state==='play')hop();
+    else if(state==='pause')resume();
+    else if(state==='done'&&settled)next();
+    else if(state==='fail'&&settled)start(level);
+  }else if(c==='KeyP'){state==='pause'?resume():pause()}
+  else if(c==='KeyR'){if(state!=='map')start(level)}
+  else if(c==='KeyM')toggleMute();
+});
+function toggleMute(){save.muted=!save.muted;persist();audio();applyMute()}
+const on=(id,fn)=>$(id).addEventListener('click',e=>{e.currentTarget.blur();audio();fn()});
+on('bMap',()=>state==='map'?closeMap():showMap());on('bPause',pause);on('bSnd',toggleMute);on('bRe',()=>start(level));
+on('pGo',resume);on('wNext',next);on('wRe',()=>start(level));on('wMap',showMap);on('fRe',()=>start(level));on('fMap',showMap);
+on('mBack',closeMap);on('mEnd',()=>start(0));
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('wheel',e=>{if(!e.target.closest('.card'))e.preventDefault()},{passive:false});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){pause();if(AC)AC.suspend()}else if(AC)AC.resume();
+});
+
+/* ================= loop ================= */
+let last=0,acc=0;
+function frame(t){
+  acc+=Math.min(.1,(t-last)/1000||0);last=t;
+  while(acc>=STEP){if(state!=='pause'&&state!=='map')step(STEP);acc-=STEP}
+  draw();music();requestAnimationFrame(frame);
+}
+readLocal();resize();applyMute();
+start(clamp(save.unlocked|0,1,LEVELS));   /* players land straight in gameplay */
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
